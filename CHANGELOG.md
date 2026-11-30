@@ -1,4 +1,11 @@
 
+## [0.8.4] - 2026-11-30
+### :wrench: Chores
+- [`e8cf79b`](https://github.com/davidecavestro/meteonetwork-weather/commit/e8cf79b8462dcd357c392f5e2198ce59857fd8f9) - **deps**: update dependency debugpy to v1.8.22 *(commit by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`89a6625`](https://github.com/davidecavestro/meteonetwork-weather/commit/89a662540421adee7d4addfb0172dbae8562cf11) - **deps**: update dependency ruff to v0.17.0 *(commit by [@renovate[bot]](https://github.com/apps/renovate))*
+- [`9b530dc`](https://github.com/davidecavestro/meteonetwork-weather/commit/9b530dcd3891502a146537dda34d5b0d4fb1c884) - **deps**: update dependency ruff to v0.17.1 *(commit by [@renovate[bot]](https://github.com/apps/renovate))*
+
+
 ## [0.8.3] - 2026-10-11
 ### :bug: Bug Fixes
 - [`005a6ec`](https://github.com/davidecavestro/meteonetwork-weather/commit/005a6ecd0fc1b59222274b71a3fa9d3cfb0b99b9) - Units swapped for daily UV and radiation extended sensors *(PR [#38](https://github.com/davidecavestro/meteonetwork-weather/pull/38) by [@davidecavestro](https://github.com/davidecavestro))*
@@ -140,3 +147,4 @@
 [0.8.1]: https://github.com/davidecavestro/meteonetwork-weather/compare/0.8.0...0.8.1
 [0.8.2]: https://github.com/davidecavestro/meteonetwork-weather/compare/0.8.1...0.8.2
 [0.8.3]: https://github.com/davidecavestro/meteonetwork-weather/compare/0.8.2...0.8.3
+[0.8.4]: https://github.com/davidecavestro/meteonetwork-weather/compare/0.8.3...0.8.4
