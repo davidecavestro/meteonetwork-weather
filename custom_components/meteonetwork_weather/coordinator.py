@@ -111,7 +111,18 @@ class MeteoNetworkDataUpdateCoordinator(DataUpdateCoordinator):
             data = (await response.json())
             extracted_data["station_name"] = self.station_name
         else:
-            data = (await response.json())[0]
+            payload = await response.json()
+            if not isinstance(payload, list) or not payload:
+                raise UpdateFailed(
+                    f"Unexpected API response for station {_station_id}: "
+                    f"expected a non-empty list, got {type(payload).__name__}"
+                )
+            data = payload[0]
+            if not isinstance(data, dict) or "name" not in data:
+                raise UpdateFailed(
+                    f"Invalid station data for {_station_id}: "
+                    "expected an object containing a name"
+                )
             extracted_data["station_name"] = data["name"]
 
         extracted_data["raw"] = data
