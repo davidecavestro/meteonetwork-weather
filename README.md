@@ -41,6 +41,24 @@ unavailable until the next successful refresh. Cached data is not persisted acro
 integration restarts. Automations requiring fresh observations should check
 `data_stale` and the observation timestamp.
 
+## Diagnosing unexpected API responses
+
+Enable debug logging for the coordinator in Home Assistant:
+
+```yaml
+logger:
+  logs:
+    custom_components.meteonetwork_weather.coordinator: debug
+```
+
+Unexpected HTTP responses and invalid JSON or station response structures produce
+a diagnostic message with the station identifier, HTTP status, reason and a
+bounded preview of recognized JSON error fields (up to 2048 characters).
+Successful responses, request headers and raw non-JSON bodies are not logged.
+Sensitive fields are omitted and the configured token and common credential
+patterns are redacted on a best-effort basis. Review debug logs for sensitive
+information before sharing them, and disable debug logging when finished.
+
 ## Installation through HACS (Recommended Method)
 
 If you are not familiar with HACS, or haven't installed it, I would recommend to

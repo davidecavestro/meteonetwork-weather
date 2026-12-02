@@ -1,6 +1,7 @@
 """Coordinator for consuming REST api endpoints on MeteoNetwork Weather component."""
 import asyncio
 import logging
+import json
 
 import aiohttp
 import pytz
@@ -26,6 +27,44 @@ _LOGGER = logging.getLogger(__name__)
 
 # Maximum age of the last successful refresh during a temporary failure.
 MAX_CACHED_DATA_AGE = 15 * 60
+
+def _diagnostic_preview(payload, token):
+    """Return a bounded preview of JSON error details, excluding other fields."""
+    allowed = {"error", "errors", "message", "detail", "description",
+               "code", "status", "title", "type", "error_description"}
+
+    def sanitize(value, depth=0):
+        if depth >= 5:
+            return "[depth limit]"
+        if isinstance(value, dict):
+            return {
+                key: sanitize(item, depth + 1)
+                for key, item in value.items()
+                if key.lower() in allowed
+            }
+        if isinstance(value, list):
+            return [sanitize(item, depth + 1) for item in value[:10]]
+        if isinstance(value, str):
+            if token:
+                value = value.replace(token, "[redacted]")
+            value = sub(
+                r"(?i)\\b(?:bearer|basic)\\s+[^\\s,;]+",
+                "[redacted]", value,
+            )
+            value = sub(
+                r"(?i)\\b(?:access[_-]?token|refresh[_-]?token|token|password|"
+                r"secret|api[_-]?key|authorization|credential)s?\\b"
+                r"\\s*[:=]\\s*[^\\s,;]+",
+                "[redacted]", value,
+            )
+            return value[:2048]
+        return value
+
+    # Never include arbitrary scalar response bodies in logs.
+    if not isinstance(payload, (dict, list)):
+        return type(payload).__name__
+    preview = json.dumps(sanitize(payload), ensure_ascii=True)
+    return preview[:2048]
 
 class MeteoNetworkDataUpdateCoordinator(DataUpdateCoordinator):
     """Data update coordinator for MeteoNetwork."""
@@ -154,6 +193,24 @@ class MeteoNetworkDataUpdateCoordinator(DataUpdateCoordinator):
             except ValueError:
                 target[target_key] = None
 
+    def _log_invalid_response(self, response, reason, payload=None):
+        """Log bounded diagnostic information about an unexpected response."""
+        if not _LOGGER.isEnabledFor(logging.DEBUG):
+            return
+
+        # Do not log request headers, URLs, or arbitrary response fields.
+        # Error details can contain credentials, so redact known sensitive
+        # fields and the configured token before formatting the preview.
+        preview = _diagnostic_preview(payload, self.token)
+        _LOGGER.debug(
+            "Unexpected MeteoNetwork API response: station=%s HTTP=%s "
+            "reason=%s payload=%s",
+            self.station_id if not self.is_virtual else "virtual",
+            response.status,
+            reason,
+            preview,
+        )
+
     async def fetch_station_data(self):
         """Fetch data from the station."""
         headers = {"Authorization": f"Bearer {self.token}"}
@@ -172,21 +229,37 @@ class MeteoNetworkDataUpdateCoordinator(DataUpdateCoordinator):
 
             response = await self.rate_limiter.throttle(lambda: fetch_data())
             if response.status != 200:
+                if _LOGGER.isEnabledFor(logging.DEBUG):
+                    try:
+                        error_payload = await response.json()
+                    except (ValueError, aiohttp.ClientError, TimeoutError):
+                        error_payload = None
+                    self._log_invalid_response(response, "HTTP error", error_payload)
                 raise UpdateFailed(f"Error fetching data: {response.status}")
+
+            try:
+                payload = await response.json()
+            except (ValueError, aiohttp.ContentTypeError):
+                self._log_invalid_response(response, "Invalid JSON")
+                raise UpdateFailed("Invalid JSON response from MeteoNetwork") from None
 
         extracted_data = {}
         if self.is_virtual:
-            data = (await response.json())
+            if not isinstance(payload, dict) or not payload:
+                self._log_invalid_response(response, "Expected an object", payload)
+                raise UpdateFailed("Invalid virtual station response from MeteoNetwork")
+            data = payload
             extracted_data["station_name"] = self.station_name
         else:
-            payload = await response.json()
             if not isinstance(payload, list) or not payload:
+                self._log_invalid_response(response, "Expected a non-empty list", payload)
                 raise UpdateFailed(
                     f"Unexpected API response for station {_station_id}: "
                     f"expected a non-empty list, got {type(payload).__name__}"
                 )
             data = payload[0]
             if not isinstance(data, dict) or "name" not in data:
+                self._log_invalid_response(response, "Invalid station object", payload)
                 raise UpdateFailed(
                     f"Invalid station data for {_station_id}: "
                     "expected an object containing a name"
