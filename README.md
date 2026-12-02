@@ -32,6 +32,16 @@ Platform | Description
 `weather` | A Home Assistant `weather` entity, with current data.
 `sensor` | A Home Assistant `sensor` entity, with all available sensor from the API.
 
+## Temporary API failures
+
+When a fetch fails after a successful refresh, weather and sensor entities retain their
+last valid data for up to 15 minutes from that refresh, as evaluated on subsequent
+polls. The `data_stale` state attribute indicates a failed refresh, and errors remain
+visible in the Home Assistant logs. After the grace period the entities become
+unavailable until the next successful refresh. Cached data is not persisted across
+integration restarts. Automations requiring fresh observations should check
+`data_stale` and the observation timestamp.
+
 ## Installation through HACS (Recommended Method)
 
 If you are not familiar with HACS, or haven't installed it, I would recommend to

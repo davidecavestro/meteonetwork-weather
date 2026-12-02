@@ -107,11 +107,18 @@ class MeteoNetworkWeatherEntity(CoordinatorEntity, WeatherEntity):
         return self.coordinator.data["sensors"].get("rain_rate")
 
     @property
+    def available(self):
+        """Keep recent weather data available during temporary fetch failures."""
+        return super().available or self.coordinator.has_recent_cached_data
+
+    @property
     def extra_state_attributes(self):
         """Return additional attributes."""
         raw_data = self.coordinator.data["sensors"].get("raw", {})
         expose = self.config_entry.options.get(CONF_EXPOSE_RAW_DATA)
-        return {f"raw_{k}": v for k, v in raw_data.items()} if expose is None or expose else {}
+        attributes = {f"raw_{k}": v for k, v in raw_data.items()} if expose is None or expose else {}
+        attributes["data_stale"] = not self.coordinator.last_update_success
+        return attributes
 
     @property
     def state(self):

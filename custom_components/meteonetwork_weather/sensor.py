@@ -112,6 +112,19 @@ class MeteoNetworkSensor(CoordinatorEntity[DataUpdateCoordinator], SensorEntity)
             self._attr_device_id = None
 
     @property
+    def available(self):
+        """Keep recent sensor data available during temporary fetch failures."""
+        return super().available or self.coordinator.has_recent_cached_data
+
+    @property
+    def extra_state_attributes(self):
+        """Indicate whether the displayed data is cached after a failure."""
+        return {
+            **self._attr_extra_state_attributes,
+            "data_stale": not self.coordinator.last_update_success,
+        }
+
+    @property
     def state(self):
         """Return the state of the sensor."""
         return self.coordinator.data["sensors"].get(self._data_key)
