@@ -66,6 +66,15 @@ class MeteoNetworkDataUpdateCoordinator(DataUpdateCoordinator):
     def _expire_cached_data(self):
         """Notify entities when cached data is no longer available."""
         self._cache_expiry = None
+        if self.has_recent_cached_data:
+            # The event loop may invoke a timer slightly before its deadline.
+            remaining = MAX_CACHED_DATA_AGE - (
+                monotonic() - self._last_successful_refresh
+            )
+            self._cache_expiry = self.hass.loop.call_later(
+                max(0, remaining), self._expire_cached_data
+            )
+            return
         self._cached_data_visible = False
         if not self.last_update_success:
             self.async_update_listeners()
