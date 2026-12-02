@@ -35,8 +35,7 @@ Platform | Description
 ## Temporary API failures
 
 When a fetch fails after a successful refresh, weather and sensor entities retain their
-last valid data for up to 15 minutes from that refresh, as evaluated on subsequent
-polls. The `data_stale` state attribute indicates a failed refresh, and errors remain
+last valid data for up to 15 minutes from that refresh. The `data_stale` state attribute indicates a failed refresh, and errors remain
 visible in the Home Assistant logs. After the grace period the entities become
 unavailable until the next successful refresh. Cached data is not persisted across
 integration restarts. Automations requiring fresh observations should check
