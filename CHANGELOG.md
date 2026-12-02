@@ -1,4 +1,9 @@
 
+## [0.9.0] - 2026-12-02
+### :wrench: Chores
+- [`4625f44`](https://github.com/davidecavestro/meteonetwork-weather/commit/4625f4452109760ef2c3580843ec1fb37840d0f8) - add AGENTS.md for AI contributor semantic commit guidelines *(commit by [@davidecavestro](https://github.com/davidecavestro))*
+
+
 ## [0.8.4] - 2026-11-30
 ### :wrench: Chores
 - [`e8cf79b`](https://github.com/davidecavestro/meteonetwork-weather/commit/e8cf79b8462dcd357c392f5e2198ce59857fd8f9) - **deps**: update dependency debugpy to v1.8.22 *(commit by [@renovate[bot]](https://github.com/apps/renovate))*
@@ -148,3 +153,4 @@
 [0.8.2]: https://github.com/davidecavestro/meteonetwork-weather/compare/0.8.1...0.8.2
 [0.8.3]: https://github.com/davidecavestro/meteonetwork-weather/compare/0.8.2...0.8.3
 [0.8.4]: https://github.com/davidecavestro/meteonetwork-weather/compare/0.8.3...0.8.4
+[0.9.0]: https://github.com/davidecavestro/meteonetwork-weather/compare/0.8.5...0.9.0
