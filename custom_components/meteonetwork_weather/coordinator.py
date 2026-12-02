@@ -10,6 +10,7 @@ from . import const
 from .const import API_BASE, CARDINAL_DIRECTIONS, DOMAIN
 
 
+from homeassistant.core import callback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as homeassistant_dt
@@ -50,6 +51,42 @@ class MeteoNetworkDataUpdateCoordinator(DataUpdateCoordinator):
         self._lock = asyncio.Lock()  # To throttle manual updates
         self._last_successful_refresh = None
         self._temporary_fetch_failure = False
+        self._cache_expiry = None
+        self._cached_data_visible = False
+        config_entry.async_on_unload(self._cancel_cache_expiry)
+
+    @callback
+    def _cancel_cache_expiry(self):
+        """Cancel the cached data expiry notification."""
+        if self._cache_expiry is not None:
+            self._cache_expiry.cancel()
+            self._cache_expiry = None
+
+    @callback
+    def _expire_cached_data(self):
+        """Notify entities when cached data is no longer available."""
+        self._cache_expiry = None
+        self._cached_data_visible = False
+        if not self.last_update_success:
+            self.async_update_listeners()
+
+    @callback
+    def _async_refresh_finished(self):
+        """Schedule cache expiry even if subsequent refreshes keep failing."""
+        super()._async_refresh_finished()
+        self._cancel_cache_expiry()
+        cached = not self.last_update_success and self.has_recent_cached_data
+        if cached:
+            remaining = MAX_CACHED_DATA_AGE - (
+                monotonic() - self._last_successful_refresh
+            )
+            self._cache_expiry = self.hass.loop.call_later(
+                max(0, remaining), self._expire_cached_data
+            )
+        elif self._cached_data_visible and not self.last_update_success:
+            # Home Assistant skips listener notifications on repeated failures.
+            self.async_update_listeners()
+        self._cached_data_visible = cached
 
     @property
     def has_recent_cached_data(self):
