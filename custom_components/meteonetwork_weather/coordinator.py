@@ -1,7 +1,7 @@
 """Coordinator for consuming REST api endpoints on MeteoNetwork Weather component."""
 import asyncio
-import logging
 import json
+import logging
 
 import aiohttp
 import pytz
@@ -34,6 +34,7 @@ def _diagnostic_preview(payload, token):
                "code", "status", "title", "type", "error_description"}
 
     def sanitize(value, depth=0):
+        """Filter nested error details."""
         if depth >= 5:
             return "[depth limit]"
         if isinstance(value, dict):
@@ -48,13 +49,13 @@ def _diagnostic_preview(payload, token):
             if token:
                 value = value.replace(token, "[redacted]")
             value = sub(
-                r"(?i)\\b(?:bearer|basic)\\s+[^\\s,;]+",
+                r"(?i)\b(?:bearer|basic)\s+[^\s,;]+",
                 "[redacted]", value,
             )
             value = sub(
-                r"(?i)\\b(?:access[_-]?token|refresh[_-]?token|token|password|"
-                r"secret|api[_-]?key|authorization|credential)s?\\b"
-                r"\\s*[:=]\\s*[^\\s,;]+",
+                r"(?i)\b(?:access[_-]?token|refresh[_-]?token|token|password|"
+                r"secret|api[_-]?key|authorization|credential)s?\b"
+                r"\s*[:=]\s*[^\s,;]+",
                 "[redacted]", value,
             )
             return value[:2048]
