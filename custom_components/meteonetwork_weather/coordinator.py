@@ -15,12 +15,16 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as homeassistant_dt
 
 from datetime import datetime
+from time import monotonic
 from re import sub
 from astral import LocationInfo
 from astral.sun import sun, elevation
 from math import radians, sin
 
 _LOGGER = logging.getLogger(__name__)
+
+# Maximum age of the last successful refresh during a temporary failure.
+MAX_CACHED_DATA_AGE = 15 * 60
 
 class MeteoNetworkDataUpdateCoordinator(DataUpdateCoordinator):
     """Data update coordinator for MeteoNetwork."""
@@ -44,10 +48,27 @@ class MeteoNetworkDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=update_interval,
         )
         self._lock = asyncio.Lock()  # To throttle manual updates
+        self._last_successful_refresh = None
+        self._temporary_fetch_failure = False
+
+    @property
+    def has_recent_cached_data(self):
+        """Return whether cached data can be used after a fetch failure."""
+        return (
+            self._temporary_fetch_failure
+            and self.data is not None
+            and self._last_successful_refresh is not None
+            and monotonic() - self._last_successful_refresh < MAX_CACHED_DATA_AGE
+        )
 
     async def _async_update_data(self):
         """Fetch the latest data from the API."""
-        sensor_data = await self.fetch_station_data()
+        self._temporary_fetch_failure = False
+        try:
+            sensor_data = await self.fetch_station_data()
+        except (UpdateFailed, aiohttp.ClientError, TimeoutError):
+            self._temporary_fetch_failure = True
+            raise
         day_cfg = DayThresholds()
         latitude = sensor_data.get('latitude')
         longitude = sensor_data.get('longitude')
@@ -70,6 +91,7 @@ class MeteoNetworkDataUpdateCoordinator(DataUpdateCoordinator):
             case _:  # CONF_INFER_CONDITION_DISABLED or any other value
                 pass  # Do not compute condition
 
+        self._last_successful_refresh = monotonic()
         return {
             "sensors": sensor_data,  # Include sensor data like temperature
         }
